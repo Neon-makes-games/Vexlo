@@ -15,3 +15,10 @@ rig.add(camera);
 scene.add(rig);
 
 const ROOM = { w: 12, d: 12, h: 4 };
+// ---------- Locomotion tuning (change these to adjust the feel) ----------
+const STICK_WALK = true;   // left-stick walking, handy while testing. Set false for pure arm-swing movement.
+const ARM_SCALE = 2.0;     // your virtual arms are this many times longer than your real ones, so you can reach the floor
+const GRAVITY = 5.5;       // m/s^2 while no hand is touching anything (lower = floatier)
+const BODY_DROP = 0.4;     // how far (m) your body sits lower than your real height. Bigger = easier to reach the floor, you feel shorter
+const MAX_SPEED = 8;       // m/s cap so you can't fling yourself through the map
+const GROUND_FRICTION = 8; // slows you down when you slide along the floor with no hands touching
