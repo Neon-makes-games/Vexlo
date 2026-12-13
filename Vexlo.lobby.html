@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>vexlo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0b12;font-family:sans-serif}
+  #hint{position:fixed;left:10px;top:10px;color:#fff;font-size:13px;opacity:.7;z-index:2}
+  #vr{position:fixed;right:10px;bottom:10px;z-index:2}
+</style>
+</head>
+<body>
+<div id="hint">click to look around - wasd to move</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x10121c);
+scene.fog = new THREE.Fog(0x10121c, 20, 55);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 100);
+const rig = new THREE.Group();          // moves the player around
+rig.add(camera);
+rig.position.set(2, 0, 0);
+scene.add(rig);
+camera.position.y = 1.6;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// vr button
+const vrBtn = document.createElement('button');
+vrBtn.id = 'vr';
+vrBtn.textContent = 'enter vr';
+vrBtn.style.cssText = 'padding:10px 16px;font-size:15px;border:0;border-radius:6px;cursor:pointer';
+document.body.appendChild(vrBtn);
+vrBtn.onclick = async () => {
+  if (!navigator.xr) return alert('no webxr on this device');
+  const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+  renderer.xr.setReferenceSpaceType('local-floor');
+  renderer.xr.setSession(s);
+};
+
+// lights
+scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x222233, 0.9));
+const sun = new THREE.PointLight(0xffffff, 0.8, 40);
+sun.position.set(4, 3.6, 0);
+scene.add(sun);
+
+// ---------- helpers ----------
+const WALL_H = 4;
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x3a3f55, roughness: 0.9 });
+
+function floor(x1, z1, x2, z2, color) {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(x2 - x1, z2 - z1),
+    new THREE.MeshStandardMaterial({ color, roughness: 1 })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+  scene.add(m);
+}
+
+function wall(x1, z1, x2, z2, mat) {
+  const len = Math.hypot(x2 - x1, z2 - z1);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, WALL_H, 0.2), mat || wallMat);
+  m.position.set((x1 + x2) / 2, WALL_H / 2, (z1 + z2) / 2);
+  m.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+  scene.add(m);
+}
+
+function ceiling(x1, z1, x2, z2, color) {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(x2 - x1, z2 - z1),
+    new THREE.MeshStandardMaterial({ color: color || 0x22252f })
+  );
+  m.rotation.x = Math.PI / 2;
+  m.position.set((x1 + x2) / 2, WALL_H, (z1 + z2) / 2);
+  scene.add(m);
+}
+
+function label(text, x, y, z, w, color, ry) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(0,0,0,0.55)';
+  g.fillRect(0, 0, 512, 128);
+  g.fillStyle = color || '#fff';
+  g.font = 'bold 64px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 256, 68);
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, w / 4),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true })
+  );
+  m.position.set(x, y, z);
+... (219 lines left)
